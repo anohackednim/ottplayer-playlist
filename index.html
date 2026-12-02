@@ -188,7 +188,7 @@
             <input id="entry-id" name="id" maxlength="160" placeholder="kanal.ornek">
           </div>
         </div>
-        <div class="form-help">HLS yayını eklemek için sağlayıcının `.m3u8` adresini gir. M3U, yayın adreslerini listeler; oynatma, adresin erişilebilir ve OttPlayer cihazınla uyumlu olmasına bağlıdır.</div>
+        <div class="form-help">Bu panel adresi M3U dosyasına ekler; web sayfasını veya medya adresini HLS'e dönüştürmez. HLS için sağlayıcının doğrudan oynatma `.m3u8` adresini kullan. Uzantısı olmayan klasör adresleri ve `.gif` gibi görsel uzantıları genellikle IPTV yayını değildir. Oynatma, adresin erişilebilir ve OttPlayer cihazınla uyumlu olmasına bağlıdır.</div>
         <div class="form-actions">
           <button id="cancel-form" type="button">Vazgeç</button>
           <button class="primary" type="submit">Kaydet</button>
@@ -557,6 +557,17 @@
       return value;
     }
 
+    function getPlaybackWarning(value) {
+      const path = new URL(value).pathname.toLowerCase();
+      if (/\.(gif|jpe?g|png|webp)$/.test(path)) {
+        return "Uyarı: Adres .gif/görsel uzantılı. Panel bunu yayın akışına dönüştürmez; bu adres IPTV'de oynatılmayabilir. Sağlayıcının izinli, doğrudan oynatma URL'sini kullan.";
+      }
+      if (path.endsWith("/") || !/\.(m3u8|mp4|mpd|ts|m4v|mkv)$/.test(path)) {
+        return "Uyarı: Bu adres doğrudan medya dosyası veya bilinen bir yayın manifesti gibi görünmüyor. M3U kaydı adresi dönüştürmez; oynatma için sağlayıcının izinli, doğrudan URL'si gerekir.";
+      }
+      return "";
+    }
+
     async function loadPlaylist(discardChanges = false) {
       if (state.dirty && !discardChanges && !window.confirm("Kaydedilmemiş değişiklikler silinip GitHub'daki sürüm yüklensin mi?")) return;
       setStatus("GitHub'daki playlist yükleniyor…");
@@ -724,6 +735,8 @@
         else state.entries[index] = entry;
         closeForm();
         markChanged(index === null ? "Yayın eklendi. Değişiklikleri GitHub'a kaydet veya M3U olarak indir." : "Yayın düzenlendi. Değişiklikleri GitHub'a kaydet veya M3U olarak indir.");
+        const playbackWarning = getPlaybackWarning(url);
+        if (playbackWarning) setStatus(playbackWarning);
       } catch (error) {
         setStatus(error.message, "error");
       }
