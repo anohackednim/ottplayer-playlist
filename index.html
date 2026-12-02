@@ -96,6 +96,8 @@
     .remember-token { display: flex; align-items: flex-start; gap: 9px; color: #c4ccda; font-size: 12px; line-height: 1.5; }
     .remember-token input { margin-top: 2px; accent-color: var(--accent); }
     .forget-token { min-height: 34px; padding: 0 11px; font-size: 12px; }
+    .manual-save { margin-top: 12px; }
+    .manual-save p { margin-bottom: 10px; }
     .form-panel { display: none; margin: 18px 0; padding: 18px; border: 1px solid #44523f; border-radius: 15px; background: #1b241c; }
     .form-panel.open { display: block; }
     .form-panel h2 { margin: 0 0 16px; font-size: 17px; }
@@ -202,7 +204,7 @@
 
     <section class="panel" aria-labelledby="save-title">
       <h2 id="save-title">Değişiklikleri GitHub'a kaydet</h2>
-      <p>Fine-grained bir GitHub token'ı yalnızca bu depoda <strong>Contents: Read and write</strong> izniyle oluşturup gir. Token, GitHub'a yalnızca playlist kaydederken gönderilir.</p>
+      <p>Otomatik kayıt için token'da <strong>Repository access → Only select repositories → ottplayer-playlist</strong> ve <strong>Repository permissions → Contents → Read and write</strong> seçili olmalı. “Public repositories” seçeneği yalnızca okumaya izin verir.</p>
       <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub token ayarlarını aç ↗</a> · Depo erişimini yalnızca <code>anohackednim/ottplayer-playlist</code> ile sınırla.</p>
       <div class="token-row">
         <input class="token-input" id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="Fine-grained GitHub token">
@@ -213,6 +215,10 @@
       <div class="token-options">
         <label class="remember-token"><input id="remember-token" type="checkbox"><span>Bu cihazda token'ı hatırla. Token bu tarayıcıda saklanır; yalnızca güvendiğin kişisel cihazda seç.</span></label>
         <button class="forget-token" id="forget-token" type="button" hidden>Hatırlanan token'ı sil</button>
+      </div>
+      <div class="manual-save">
+        <p>Token oluşturmak istemiyorsan, M3U içeriğini kopyalayıp GitHub'da kendin kaydedebilirsin:</p>
+        <button id="manual-save-button" type="button">Token olmadan GitHub'da aç</button>
       </div>
     </section>
     <p class="fineprint">Herkese açık playlist'e özel yayın URL'si, kullanıcı adı, parola veya token ekleme. M3U dosyası standart yayın girdilerini ve HLS bağlantılarını listeler; tüm codec ve yayın protokollerinin çalışması OttPlayer uygulamasına, cihaza ve yayın sağlayıcısına bağlıdır.</p>
@@ -245,6 +251,13 @@
     function setStatus(message, kind = "") {
       elements.status.className = `status${kind ? ` ${kind}` : ""}`;
       elements.status.textContent = message;
+    }
+
+    function githubWriteError(status, message) {
+      if (status === 401) return "Token geçersiz veya süresi dolmuş. GitHub'dan yenisini oluşturup tekrar gir.";
+      if (status === 403) return "GitHub yazma izni vermedi. Token'da Repository access → Only select repositories → ottplayer-playlist ve Repository permissions → Contents → Read and write seçili olmalı. “Public repositories” tek başına yalnızca okuma izni verir.";
+      if (status === 404) return "GitHub bu depoya erişemedi. Token ayarlarında anohackednim/ottplayer-playlist seçili olduğunu kontrol et.";
+      return message || `GitHub kaydı başarısız (HTTP ${status}).`;
     }
 
     function clearRememberedToken() {
@@ -584,7 +597,7 @@
           "X-GitHub-Api-Version": "2022-11-28"
         };
         const latestResponse = await fetch(contentsApi, { headers, cache: "no-store" });
-        if (!latestResponse.ok) throw new Error(`GitHub sürümü doğrulanamadı (HTTP ${latestResponse.status}). Token'ın depo erişimini ve Contents iznini kontrol et.`);
+        if (!latestResponse.ok) throw new Error(githubWriteError(latestResponse.status, "Token'ın depo erişimini ve Contents iznini kontrol et."));
         const latest = await latestResponse.json();
         if (latest.sha !== state.sha) {
           throw new Error("Playlist GitHub'da bu sayfa açıldıktan sonra değişmiş. Değişiklikleri kaybetmemek için Yenile'ye basıp son sürümü yükle, sonra düzenlemelerini tekrar uygula.");
@@ -600,7 +613,7 @@
           })
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.message || `GitHub kaydı başarısız (HTTP ${response.status}).`);
+        if (!response.ok) throw new Error(githubWriteError(response.status, result.message));
         state.sha = result.content.sha;
         state.dirty = false;
         let storageError = null;
@@ -637,11 +650,33 @@
       setStatus("playlist.m3u indirildi. GitHub'a kaydetmediysen OttPlayer henüz yeni sürümü görmez.", "success");
     }
 
+    async function openManualSave() {
+      const editWindow = window.open(`https://github.com/${owner}/${repo}/edit/${branch}/${filePath}`, "_blank");
+      if (editWindow) editWindow.opener = null;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(serializePlaylist());
+        copied = true;
+      } catch {
+        downloadPlaylist();
+      }
+      if (!editWindow) {
+        setStatus(copied
+          ? "M3U içeriği kopyalandı; GitHub sekmesi açılamadı. Depoda playlist.m3u dosyasını açıp içeriği yapıştır."
+          : "Pano erişimi engellendi ve GitHub sekmesi açılamadı. M3U indir düğmesini kullanıp depoda playlist.m3u dosyasını düzenle.", "error");
+      } else if (copied) {
+        setStatus("M3U içeriği kopyalandı. Açılan GitHub sekmesinde dosya içeriğini yapıştırıp Commit changes'a bas.", "success");
+      } else {
+        setStatus("Pano erişimi engellendi; playlist.m3u indirildi. GitHub'daki dosya düzenleme ekranına indirilen içeriği aktar ve Commit changes'a bas.");
+      }
+    }
+
     document.querySelector("#add-button").addEventListener("click", () => openForm());
     document.querySelector("#cancel-form").addEventListener("click", closeForm);
     document.querySelector("#import-button").addEventListener("click", () => elements.file.click());
     elements.search.addEventListener("input", render);
     elements.save.addEventListener("click", saveToGitHub);
+    document.querySelector("#manual-save-button").addEventListener("click", openManualSave);
     document.querySelector("#download-button").addEventListener("click", downloadPlaylist);
     document.querySelector("#reload-button").addEventListener("click", () => loadPlaylist());
     elements.rememberToken.addEventListener("change", () => {
