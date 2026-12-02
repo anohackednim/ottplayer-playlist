@@ -8,6 +8,8 @@ Telefondan yayınları yönetmek için web panelini açın:
 
 `https://anohackednim.github.io/ottplayer-playlist/`
 
+Panel ilk kez açılmıyorsa GitHub deposunda **Settings → Pages → Build and deployment** bölümünden kaynağı **Deploy from a branch**, dalı `main` ve klasörü `/(root)` seçip **Save**'e basın. GitHub Pages yayını birkaç dakika sürebilir.
+
 ## Paneli kullanma
 
 - **Yayın ekle:** Ad, kategori ve yayın URL'sini gir. Sağlayıcının `.m3u8` HLS adresleri de M3U listesine yayın olarak eklenebilir.
