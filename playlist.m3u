@@ -1,5 +1,3 @@
 #EXTM3U
-#EXTINF:-1 tvg-name="Gibi gibi" group-title="Dizi",Gibi gibi
-https://pilavyerplay.top/api/stream.php?v=724a4e76e82ce848ea41ff6dee8aa362&token=eyJ2IjoiNzI0YTRlNzZlODJjZTg0OGVhNDFmZjZkZWU4YWEzNjIiLCJvIjoiZGl6aWl6bGUzLmJpeiIsImV4cCI6MTc5NjgzNDEzMSwibiI6IjVmMWM0ZWI5ODgyNyIsImkiOiIxNzYuMzAuMTExLjEzNiIsImFzIjoyMDk3OH0.ec3dfa988297a7d96e2d485af1636b9bdb6489ac277a3133b2b974cd4641d69a
-#EXTINF:-1 tvg-name="Kung Fu Panda" group-title="Animasyon",Kung Fu Panda
-https://srv12.cdnimages3267.cyou/hls/kungfupanda2008bluray1080pmp4-8mpBVhCAAIo.mp4/txt/master.txt?s=AT_ryI6PPd5Quxy3XFtVuc4PxgH1Kzf2RCTeYjrIJgT5flnjwZcleT4Y&o=239
+#EXTINF:-1 tvg-name="Deneme" group-title="Dizi",Deneme
+https://ha.vixolity.com/vs/tt11378946/
