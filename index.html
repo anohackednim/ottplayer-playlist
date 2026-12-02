@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="OttPlayer M3U playlist'inizi telefondan yönetin.">
+  <link rel="icon" href="data:,">
+  <title>OttPlayer Playlist Paneli</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #10131b;
+      color: #f3f5fa;
+      font-synthesis: none;
+      --panel: #191e29;
+      --panel-light: #202735;
+      --line: #303848;
+      --muted: #9da8ba;
+      --accent: #9cf06c;
+      --danger: #ff8585;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at 50% -20%, #263149 0, transparent 48%), #10131b; }
+    button, input { font: inherit; }
+    button, .button {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0 15px;
+      color: #f3f5fa;
+      background: var(--panel-light);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color .15s, transform .15s, background .15s;
+    }
+    button:hover, .button:hover { border-color: #68768e; background: #293244; }
+    button:active, .button:active { transform: translateY(1px); }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.primary { color: #11170e; background: var(--accent); border-color: var(--accent); font-weight: 750; }
+    button.primary:hover { background: #b2fa8d; }
+    button.danger { color: var(--danger); }
+    button.icon { width: 42px; padding: 0; font-size: 19px; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+
+    .topbar { height: 70px; border-bottom: 1px solid #252b37; }
+    .topbar-inner, main { width: min(1050px, calc(100% - 36px)); margin: 0 auto; }
+    .topbar-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.02em; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #11170e; background: var(--accent); font-weight: 900; }
+    .top-link { color: var(--muted); font-size: 13px; text-decoration: none; }
+    main { padding: 36px 0 64px; }
+    .hero { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 25px; }
+    .eyebrow { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 7px 0 8px; font-size: clamp(27px, 5vw, 39px); line-height: 1.12; letter-spacing: -.045em; }
+    .intro { max-width: 610px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .status { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; margin: 22px 0; border: 1px solid var(--line); border-radius: 13px; background: #171c26; color: #c4ccda; font-size: 13px; line-height: 1.5; }
+    .status::before { content: ""; flex: 0 0 8px; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #8490a2; }
+    .status.success::before { background: var(--accent); }
+    .status.error { border-color: #6a383d; color: #ffc2c2; }
+    .status.error::before { background: var(--danger); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: rgba(25, 30, 41, .85); }
+    .stat strong { display: block; font-size: 21px; letter-spacing: -.03em; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 12px; }
+    .toolbar h2 { margin: 0; font-size: 17px; }
+    .search { width: min(310px, 52%); min-height: 42px; border: 1px solid var(--line); border-radius: 12px; padding: 0 13px; color: #fff; background: var(--panel); }
+    .list { display: grid; gap: 10px; }
+    .item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 13px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(25, 30, 41, .9); }
+    .logo, .logo-placeholder { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #252d3b; }
+    .logo-placeholder { display: grid; place-items: center; color: var(--accent); font-size: 19px; font-weight: 800; }
+    .item-info { min-width: 0; }
+    .item-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .item-title { overflow: hidden; color: #f4f6fb; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .badge { flex: 0 0 auto; border: 1px solid #3c6340; border-radius: 999px; padding: 2px 7px; color: #b4f098; font-size: 10px; font-weight: 750; }
+    .item-meta { overflow: hidden; margin-top: 5px; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .item-url { display: block; overflow: hidden; max-width: 100%; margin-top: 4px; color: #8290a5; font-size: 11px; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+    .item-actions { display: flex; align-items: center; gap: 5px; }
+    .item-actions button { min-height: 37px; width: 37px; padding: 0; border-radius: 10px; }
+    .empty { padding: 34px 18px; border: 1px dashed #3b4557; border-radius: 14px; color: var(--muted); text-align: center; line-height: 1.6; }
+    .panel { margin-top: 27px; padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(25, 30, 41, .8); }
+    .panel h2 { margin: 0 0 7px; font-size: 16px; }
+    .panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .panel a { color: #b6f896; }
+    .token-row { display: flex; gap: 9px; }
+    .token-input { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 11px; padding: 0 12px; color: #fff; background: #11151e; }
+    .form-panel { display: none; margin: 18px 0; padding: 18px; border: 1px solid #44523f; border-radius: 15px; background: #1b241c; }
+    .form-panel.open { display: block; }
+    .form-panel h2 { margin: 0 0 16px; font-size: 17px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #c8d1c2; font-size: 12px; font-weight: 650; }
+    .field input { width: 100%; min-height: 42px; border: 1px solid #485347; border-radius: 10px; padding: 0 11px; color: #fff; background: #121a13; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 16px; }
+    .form-help { margin-top: 11px; color: #aab4a5; font-size: 11px; line-height: 1.5; }
+    .fineprint { margin-top: 22px; color: #7e899a; font-size: 11px; line-height: 1.6; }
+    .hidden { display: none !important; }
+    input[type=file] { display: none; }
+
+    @media (max-width: 700px) {
+      main { padding-top: 25px; }
+      .hero { align-items: flex-start; flex-direction: column; gap: 17px; }
+      .hero-actions { width: 100%; }
+      .hero-actions > * { flex: 1; }
+      .stats { gap: 8px; }
+      .stat { padding: 12px; }
+      .stat strong { font-size: 19px; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .search { width: 100%; }
+      .item { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; padding: 11px; }
+      .logo, .logo-placeholder { width: 38px; height: 38px; }
+      .item-actions { grid-column: 2; justify-content: flex-end; margin-top: 2px; }
+      .item-actions button { min-height: 35px; width: 38px; }
+      .fields { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .token-row { flex-direction: column; }
+      .token-row button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark">O</span><span>OttPlayer Playlist</span></div>
+      <a class="top-link" href="https://github.com/anohackednim/ottplayer-playlist" target="_blank" rel="noopener noreferrer">GitHub deposu ↗</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">M3U yönetim paneli</div>
+        <h1>Yayın listen, kontrolünde.</h1>
+        <p class="intro">Telefondan yayın ekle, sırala ve düzenle. Değişikliklerini M3U olarak indir veya GitHub'a kaydet; OttPlayer listesini bu dosyadan alır.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="primary" id="add-button" type="button">＋ Yayın ekle</button>
+        <button id="import-button" type="button">M3U içe aktar</button>
+        <input id="file-input" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl">
+      </div>
+    </section>
+
+    <div class="status" id="status" role="status" aria-live="polite">Yayın listesi yükleniyor…</div>
+
+    <section class="stats" aria-label="Playlist özeti">
+      <div class="stat"><strong id="channel-count">0</strong><span>Yayın</span></div>
+      <div class="stat"><strong id="group-count">0</strong><span>Kategori</span></div>
+      <div class="stat"><strong id="hls-count">0</strong><span>HLS (.m3u8)</span></div>
+    </section>
+
+    <section class="form-panel" id="form-panel" aria-labelledby="form-title">
+      <h2 id="form-title">Yayın ekle</h2>
+      <form id="entry-form">
+        <div class="fields">
+          <div class="field">
+            <label for="entry-title">Yayın adı *</label>
+            <input id="entry-title" name="title" maxlength="160" required placeholder="Örn. Haber kanalı">
+          </div>
+          <div class="field">
+            <label for="entry-group">Kategori</label>
+            <input id="entry-group" name="group" maxlength="100" placeholder="Örn. Haber">
+          </div>
+          <div class="field full">
+            <label for="entry-url">Yayın URL'si *</label>
+            <input id="entry-url" name="url" type="url" maxlength="2048" required placeholder="https://ornek.com/live/playlist.m3u8">
+          </div>
+          <div class="field">
+            <label for="entry-logo">Logo URL'si (isteğe bağlı)</label>
+            <input id="entry-logo" name="logo" type="url" maxlength="2048" placeholder="https://ornek.com/logo.png">
+          </div>
+          <div class="field">
+            <label for="entry-id">TVG ID (isteğe bağlı)</label>
+            <input id="entry-id" name="id" maxlength="160" placeholder="kanal.ornek">
+          </div>
+        </div>
+        <div class="form-help">HLS yayını eklemek için sağlayıcının `.m3u8` adresini gir. M3U, yayın adreslerini listeler; oynatma, adresin erişilebilir ve OttPlayer cihazınla uyumlu olmasına bağlıdır.</div>
+        <div class="form-actions">
+          <button id="cancel-form" type="button">Vazgeç</button>
+          <button class="primary" type="submit">Kaydet</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <h2>Yayınlar</h2>
+      <input class="search" id="search" type="search" placeholder="Yayın veya kategori ara…" aria-label="Yayınlarda ara">
+    </div>
+    <section class="list" id="playlist" aria-label="Yayın listesi"></section>
+
+    <section class="panel" aria-labelledby="save-title">
+      <h2 id="save-title">Değişiklikleri GitHub'a kaydet</h2>
+      <p>Fine-grained bir GitHub token'ı yalnızca bu depoda <strong>Contents: Read and write</strong> izniyle oluşturup gir. Token bu sayfada kalır; tarayıcı depolamasına yazılmaz ve yalnızca GitHub API'ye gönderilir. Kaydetmek için yetki gerekir.</p>
+      <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub token ayarlarını aç ↗</a> · Depo erişimini yalnızca <code>anohackednim/ottplayer-playlist</code> ile sınırla.</p>
+      <div class="token-row">
+        <input class="token-input" id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="Fine-grained GitHub token">
+        <button class="primary" id="save-button" type="button">GitHub'a kaydet</button>
+        <button id="download-button" type="button">M3U indir</button>
+        <button id="reload-button" type="button" title="GitHub'daki son sürümü yükle">Yenile</button>
+      </div>
+    </section>
+    <p class="fineprint">Herkese açık playlist'e özel yayın URL'si, kullanıcı adı, parola veya token ekleme. M3U dosyası standart yayın girdilerini ve HLS bağlantılarını listeler; tüm codec ve yayın protokollerinin çalışması OttPlayer uygulamasına, cihaza ve yayın sağlayıcısına bağlıdır.</p>
+  </main>
+
+  <script>
+    "use strict";
+    const owner = "anohackednim";
+    const repo = "ottplayer-playlist";
+    const branch = "main";
+    const filePath = "playlist.m3u";
+    const contentsApi = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${branch}`;
+    const allowedProtocols = new Set(["http:", "https:", "rtmp:", "rtmps:", "rtsp:", "udp:", "rtp:", "mms:"]);
+    const state = { entries: [], sha: null, dirty: false, trailing: [], editingIndex: null };
+    const elements = {
+      status: document.querySelector("#status"),
+      playlist: document.querySelector("#playlist"),
+      form: document.querySelector("#entry-form"),
+      formPanel: document.querySelector("#form-panel"),
+      formTitle: document.querySelector("#form-title"),
+      search: document.querySelector("#search"),
+      file: document.querySelector("#file-input"),
+      token: document.querySelector("#token"),
+      save: document.querySelector("#save-button")
+    };
+
+    function setStatus(message, kind = "") {
+      elements.status.className = `status${kind ? ` ${kind}` : ""}`;
+      elements.status.textContent = message;
+    }
+
+    function markChanged(message = "Kaydedilmemiş değişiklikler var. Değişiklikleri GitHub'a kaydet veya M3U olarak indir.") {
+      state.dirty = true;
+      setStatus(message);
+      render();
+    }
+
+    function decodeBase64Utf8(value) {
+      const binary = atob(value.replace(/\s/g, ""));
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    function encodeBase64Utf8(value) {
+      const bytes = new TextEncoder().encode(value);
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return btoa(binary);
+    }
+
+    function parseAttributes(source) {
+      const attributes = {};
+      const matcher = /([\w-]+)="((?:\\.|[^"\\])*)"/g;
+      for (const match of source.matchAll(matcher)) {
+        attributes[match[1].toLowerCase()] = match[2].replace(/\\(["\\])/g, "$1");
+      }
+      return attributes;
+    }
+
+    function findTitleSeparator(line) {
+      let quoted = false;
+      let escaped = false;
+      for (let index = "#EXTINF:".length; index < line.length; index += 1) {
+        const character = line[index];
+        if (escaped) {
+          escaped = false;
+        } else if (character === "\\" && quoted) {
+          escaped = true;
+        } else if (character === '"') {
+          quoted = !quoted;
+        } else if (character === "," && !quoted) {
+          return index;
+        }
+      }
+      return -1;
+    }
+
+    function parsePlaylist(text) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+      const entries = [];
+      const preamble = [];
+      const trailing = [];
+      let pending = preamble;
+      let current = null;
+      let headerSeen = false;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (line === "#EXTM3U") {
+          headerSeen = true;
+          continue;
+        }
+        if (line.startsWith("#EXTINF:")) {
+          if (current) throw new Error("Bir #EXTINF satırının yayın URL'si eksik.");
+          const comma = findTitleSeparator(line);
+          if (comma < 0) throw new Error("Geçersiz #EXTINF satırı: yayın adı bulunamadı.");
+          const metadata = line.slice(0, comma);
+          const duration = metadata.slice("#EXTINF:".length).split(/\s/, 1)[0] || "-1";
+          const attributes = parseAttributes(metadata.slice("#EXTINF:".length + duration.length));
+          current = {
+            title: line.slice(comma + 1).trim() || attributes["tvg-name"] || "Adsız yayın",
+            group: attributes["group-title"] || "",
+            logo: attributes["tvg-logo"] || "",
+            id: attributes["tvg-id"] || "",
+            url: "",
+            duration,
+            attributes,
+            before: pending === preamble ? [] : pending,
+            after: []
+          };
+            if (pending === preamble) pending = [];
+          pending = current.after;
+          continue;
+        }
+        if (line.startsWith("#")) {
+          pending.push(line);
+          continue;
+        }
+        if (current) {
+          current.url = line;
+          entries.push(current);
+          current = null;
+          pending = [];
+        } else {
+          entries.push({
+            title: line.split("/").filter(Boolean).pop() || line,
+            group: "", logo: "", id: "", url: line, duration: "-1",
+            attributes: {}, before: pending === preamble ? [] : pending, after: []
+          });
+          pending = [];
+        }
+      }
+      if (current) throw new Error("Bir #EXTINF satırının yayın URL'si eksik.");
+      if (!headerSeen && entries.length === 0) throw new Error("Dosyada M3U başlığı veya yayın bulunamadı.");
+      if (pending !== preamble) trailing.push(...pending);
+      return { entries, preamble, trailing };
+    }
+
+    function quoteAttribute(value) {
+      return `"${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    }
+
+    function serializePlaylist() {
+      const lines = ["#EXTM3U"];
+      lines.push(...state.preamble);
+      for (const entry of state.entries) {
+        lines.push(...(entry.before || []));
+        const attributes = { ...(entry.attributes || {}) };
+        attributes["tvg-name"] = entry.title;
+        if (entry.id) attributes["tvg-id"] = entry.id;
+        else delete attributes["tvg-id"];
+        if (entry.group) attributes["group-title"] = entry.group;
+        else delete attributes["group-title"];
+        if (entry.logo) attributes["tvg-logo"] = entry.logo;
+        else delete attributes["tvg-logo"];
+        const attributeText = Object.entries(attributes)
+          .map(([key, value]) => ` ${key}=${quoteAttribute(value)}`)
+          .join("");
+        lines.push(`#EXTINF:${entry.duration || "-1"}${attributeText},${entry.title}`);
+        lines.push(...(entry.after || []));
+        lines.push(entry.url);
+      }
+      lines.push(...state.trailing);
+      return `${lines.join("\n")}\n`;
+    }
+
+    function isHls(url) {
+      try {
+        return new URL(url).pathname.toLowerCase().endsWith(".m3u8");
+      } catch {
+        return /\.m3u8(?:$|[?#])/i.test(url);
+      }
+    }
+
+    function render() {
+      const query = elements.search.value.trim().toLocaleLowerCase("tr");
+      elements.save.disabled = !state.dirty;
+      const visible = state.entries
+        .map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => !query || `${entry.title} ${entry.group} ${entry.url}`.toLocaleLowerCase("tr").includes(query));
+      elements.playlist.replaceChildren();
+      document.querySelector("#channel-count").textContent = String(state.entries.length);
+      document.querySelector("#group-count").textContent = String(new Set(state.entries.map(entry => entry.group.trim()).filter(Boolean)).size);
+      document.querySelector("#hls-count").textContent = String(state.entries.filter(entry => isHls(entry.url)).length);
+
+      if (!visible.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = state.entries.length
+          ? "Aramanla eşleşen yayın yok."
+          : "Henüz yayın eklenmedi. Bir yayın URL'si gir veya mevcut bir M3U dosyasını içe aktar.";
+        elements.playlist.append(empty);
+        return;
+      }
+
+      for (const { entry, index } of visible) {
+        const card = document.createElement("article");
+        card.className = "item";
+        if (entry.logo) {
+          const image = document.createElement("img");
+          image.className = "logo";
+          image.src = entry.logo;
+          image.alt = "";
+          image.loading = "lazy";
+          image.referrerPolicy = "no-referrer";
+          image.addEventListener("error", () => {
+            const fallback = document.createElement("div");
+            fallback.className = "logo-placeholder";
+            fallback.textContent = entry.title.trim().charAt(0).toUpperCase() || "▶";
+            image.replaceWith(fallback);
+          }, { once: true });
+          card.append(image);
+        } else {
+          const placeholder = document.createElement("div");
+          placeholder.className = "logo-placeholder";
+          placeholder.textContent = entry.title.trim().charAt(0).toUpperCase() || "▶";
+          card.append(placeholder);
+        }
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        const titleRow = document.createElement("div");
+        titleRow.className = "item-title-row";
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = entry.title;
+        titleRow.append(title);
+        if (isHls(entry.url)) {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = "HLS";
+          titleRow.append(badge);
+        }
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        meta.textContent = entry.group || "Kategorisiz";
+        const url = document.createElement("a");
+        url.className = "item-url";
+        url.textContent = entry.url;
+        url.href = entry.url;
+        url.target = "_blank";
+        url.rel = "noopener noreferrer";
+        info.append(titleRow, meta, url);
+        card.append(info);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+        actions.append(
+          makeAction("↑", "Yukarı taşı", () => moveEntry(index, -1), index === 0),
+          makeAction("↓", "Aşağı taşı", () => moveEntry(index, 1), index === state.entries.length - 1),
+          makeAction("✎", "Düzenle", () => openForm(index)),
+          makeAction("×", "Sil", () => removeEntry(index), false, "danger")
+        );
+        card.append(actions);
+        elements.playlist.append(card);
+      }
+    }
+
+    function makeAction(label, accessibleName, handler, disabled = false, extraClass = "") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = extraClass;
+      button.textContent = label;
+      button.setAttribute("aria-label", accessibleName);
+      button.title = accessibleName;
+      button.disabled = disabled;
+      button.addEventListener("click", handler);
+      return button;
+    }
+
+    function moveEntry(index, direction) {
+      const target = index + direction;
+      if (target < 0 || target >= state.entries.length) return;
+      [state.entries[index], state.entries[target]] = [state.entries[target], state.entries[index]];
+      markChanged();
+    }
+
+    function removeEntry(index) {
+      const entry = state.entries[index];
+      if (!window.confirm(`"${entry.title}" yayınını listeden silmek istiyor musun?`)) return;
+      state.entries.splice(index, 1);
+      markChanged();
+    }
+
+    function openForm(index = null) {
+      state.editingIndex = index;
+      elements.form.reset();
+      elements.formTitle.textContent = index === null ? "Yayın ekle" : "Yayını düzenle";
+      if (index !== null) {
+        const entry = state.entries[index];
+        elements.form.elements.title.value = entry.title;
+        elements.form.elements.group.value = entry.group;
+        elements.form.elements.url.value = entry.url;
+        elements.form.elements.logo.value = entry.logo;
+        elements.form.elements.id.value = entry.id;
+      }
+      elements.formPanel.classList.add("open");
+      document.querySelector("#entry-title").focus();
+      elements.formPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function closeForm() {
+      elements.formPanel.classList.remove("open");
+      state.editingIndex = null;
+      elements.form.reset();
+    }
+
+    function validateUrl(value, fieldName) {
+      let parsed;
+      try {
+        parsed = new URL(value);
+      } catch {
+        throw new Error(`${fieldName} geçerli bir URL olmalı.`);
+      }
+      if (!allowedProtocols.has(parsed.protocol)) {
+        throw new Error(`${fieldName} için desteklenen adres şemaları: HTTP(S), RTMP(S), RTSP, UDP, RTP ve MMS.`);
+      }
+      return value;
+    }
+
+    async function loadPlaylist(discardChanges = false) {
+      if (state.dirty && !discardChanges && !window.confirm("Kaydedilmemiş değişiklikler silinip GitHub'daki sürüm yüklensin mi?")) return;
+      setStatus("GitHub'daki playlist yükleniyor…");
+      try {
+        const response = await fetch(contentsApi, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+        if (!response.ok) throw new Error(`GitHub'dan playlist alınamadı (HTTP ${response.status}).`);
+        const data = await response.json();
+        const parsed = parsePlaylist(decodeBase64Utf8(data.content));
+        state.entries = parsed.entries;
+        state.preamble = parsed.preamble;
+        state.trailing = parsed.trailing;
+        state.sha = data.sha;
+        state.dirty = false;
+        setStatus(`GitHub'dan yüklendi · ${state.entries.length} yayın.`, "success");
+        render();
+      } catch (error) {
+        setStatus(`Playlist yüklenemedi: ${error.message}`, "error");
+      }
+    }
+
+    async function saveToGitHub() {
+      const token = elements.token.value.trim();
+      if (!token) {
+        setStatus("GitHub'a kaydetmek için fine-grained token'ını gir.", "error");
+        elements.token.focus();
+        return;
+      }
+      if (!state.sha) {
+        setStatus("GitHub'daki playlist sürümü yüklenemedi. Önce Yenile'ye bas.", "error");
+        return;
+      }
+      elements.save.disabled = true;
+      setStatus("GitHub'a kaydediliyor…");
+      try {
+        const headers = {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+        const latestResponse = await fetch(contentsApi, { headers, cache: "no-store" });
+        if (!latestResponse.ok) throw new Error(`GitHub sürümü doğrulanamadı (HTTP ${latestResponse.status}). Token'ın depo erişimini ve Contents iznini kontrol et.`);
+        const latest = await latestResponse.json();
+        if (latest.sha !== state.sha) {
+          throw new Error("Playlist GitHub'da bu sayfa açıldıktan sonra değişmiş. Değişiklikleri kaybetmemek için Yenile'ye basıp son sürümü yükle, sonra düzenlemelerini tekrar uygula.");
+        }
+        const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: "Update playlist from web panel",
+            content: encodeBase64Utf8(serializePlaylist()),
+            sha: latest.sha,
+            branch
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || `GitHub kaydı başarısız (HTTP ${response.status}).`);
+        state.sha = result.content.sha;
+        state.dirty = false;
+        setStatus("Playlist GitHub'a kaydedildi. OttPlayer'da listeyi yenile; güncelleme birkaç dakika sürebilir.", "success");
+      } catch (error) {
+        setStatus(`Kaydedilemedi: ${error.message}`, "error");
+      } finally {
+        elements.save.disabled = !state.dirty;
+      }
+    }
+
+    function downloadPlaylist() {
+      const blob = new Blob([serializePlaylist()], { type: "audio/x-mpegurl;charset=utf-8" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = "playlist.m3u";
+      link.click();
+      URL.revokeObjectURL(url);
+      setStatus("playlist.m3u indirildi. GitHub'a kaydetmediysen OttPlayer henüz yeni sürümü görmez.", "success");
+    }
+
+    document.querySelector("#add-button").addEventListener("click", () => openForm());
+    document.querySelector("#cancel-form").addEventListener("click", closeForm);
+    document.querySelector("#import-button").addEventListener("click", () => elements.file.click());
+    elements.search.addEventListener("input", render);
+    elements.save.addEventListener("click", saveToGitHub);
+    document.querySelector("#download-button").addEventListener("click", downloadPlaylist);
+    document.querySelector("#reload-button").addEventListener("click", () => loadPlaylist());
+    elements.form.addEventListener("submit", event => {
+      event.preventDefault();
+      try {
+        const formData = new FormData(elements.form);
+        const title = String(formData.get("title")).trim();
+        if (!title) throw new Error("Yayın adı boş bırakılamaz.");
+        const url = validateUrl(String(formData.get("url")).trim(), "Yayın URL'si");
+        const logoValue = String(formData.get("logo")).trim();
+        const logo = logoValue ? validateUrl(logoValue, "Logo URL'si") : "";
+        const index = state.editingIndex;
+        const existing = index === null ? {} : state.entries[index];
+        const entry = {
+          ...existing,
+          title,
+          group: String(formData.get("group")).trim(),
+          url,
+          logo,
+          id: String(formData.get("id")).trim(),
+          duration: existing.duration || "-1",
+          attributes: existing.attributes || {},
+          before: existing.before || [],
+          after: existing.after || []
+        };
+        if (index === null) state.entries.push(entry);
+        else state.entries[index] = entry;
+        closeForm();
+        markChanged(index === null ? "Yayın eklendi. Değişiklikleri GitHub'a kaydet veya M3U olarak indir." : "Yayın düzenlendi. Değişiklikleri GitHub'a kaydet veya M3U olarak indir.");
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    });
+    elements.file.addEventListener("change", async () => {
+      const file = elements.file.files[0];
+      if (!file) return;
+      if (state.entries.length && !window.confirm("İçe aktarma mevcut yayın listesinin yerini alacak. Devam edilsin mi?")) {
+        elements.file.value = "";
+        return;
+      }
+      try {
+        const parsed = parsePlaylist(await file.text());
+        if (!parsed.entries.length) throw new Error("Bu dosyada #EXTINF yayın girdisi bulunamadı. HLS manifestini içe aktarmak yerine yayın ekle formuna .m3u8 adresini gir.");
+        state.entries = parsed.entries;
+        state.preamble = parsed.preamble;
+        state.trailing = parsed.trailing;
+        markChanged(`${file.name} içe aktarıldı (${state.entries.length} yayın). GitHub'a kaydet veya M3U olarak indir.`);
+      } catch (error) {
+        setStatus(`Dosya içe aktarılamadı: ${error.message}`, "error");
+      } finally {
+        elements.file.value = "";
+      }
+    });
+    window.addEventListener("beforeunload", event => {
+      if (!state.dirty) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    state.preamble = [];
+    loadPlaylist(true);
+  </script>
+</body>
+</html>

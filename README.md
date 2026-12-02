@@ -1,20 +1,20 @@
 # OttPlayer playlist
 
-Ayrı sunucu veya GitHub Pages gerekmez. OttPlayer'a aşağıdaki herkese açık M3U adresini ekleyin:
+OttPlayer'a şu herkese açık M3U adresini ekleyin:
 
 `https://raw.githubusercontent.com/anohackednim/ottplayer-playlist/main/playlist.m3u`
 
-## Telefondan düzenleme
+Telefondan yayınları yönetmek için web panelini açın:
 
-GitHub uygulamasında veya tarayıcıda depoyu açın, `playlist.m3u` dosyasına girip kalem simgesiyle düzenleyin ve değişikliği kaydedin (commit). Ardından OttPlayer'da playlist'i yenileyin. GitHub önbelleği nedeniyle güncellemenin görünmesi birkaç dakika sürebilir.
+`https://anohackednim.github.io/ottplayer-playlist/`
 
-Playlist'e henüz yayın eklenmedi; şu anda yalnızca geçerli boş M3U başlığı bulunuyor. Yayın eklemek için dosyaya şu iki satırı, kanal başına birer kez, girin:
+## Paneli kullanma
 
-```m3u
-#EXTINF:-1 tvg-name="Kanal Adı" group-title="Canlı",Kanal Adı
-https://ornek-yayin-adresi/stream.m3u8
-```
+- **Yayın ekle:** Ad, kategori ve yayın URL'sini gir. Sağlayıcının `.m3u8` HLS adresleri de M3U listesine yayın olarak eklenebilir.
+- **Düzenle / sırala / sil:** Yayın kartındaki kontrolleri kullan.
+- **M3U içe aktar / indir:** Elindeki listeyi düzenle veya güncel listeyi `playlist.m3u` olarak indir.
+- **GitHub'a kaydet:** Fine-grained bir personal access token oluştur; yalnızca bu depoya erişim ve **Contents: Read and write** izni ver. Token'ı paneldeki alana gir. Token tarayıcı depolamasına kaydedilmez; sayfa açıkken bellekte tutulur ve GitHub API isteklerinde kullanılır.
 
-`.m3u8` HLS yayın adresleri M3U playlist'inde kullanılabilir. Yayının OttPlayer'ın cihazından erişilebilir ve oynatılabilir olması gerekir.
+Token oluşturmak için [GitHub personal access token ayarlarını](https://github.com/settings/personal-access-tokens/new) aç ve depo erişimini yalnızca `anohackednim/ottplayer-playlist` ile sınırla. Token'ı kimseyle paylaşma. Herkese açık depoya parola, token veya kişiye özel yayın URL'si ekleme.
 
-**Gizlilik:** Bu depo ve playlist herkese açıktır. Şifre, token içeren veya kişiye özel yayın URL'lerini buraya koymayın.
+HLS için `.m3u8` URL'sini yayın adresi olarak gir; OttPlayer bu adresi playlist üzerinden alır. M3U yalnızca yayın adreslerini listeler. Yayının açılması adresin erişilebilir olmasına ve OttPlayer uygulaması, cihazı ve sağlayıcının codec/protokol desteğine bağlıdır. OttPlayer'da playlist'i yeniledikten sonra GitHub önbelleği nedeniyle değişikliklerin görünmesi birkaç dakika sürebilir.
