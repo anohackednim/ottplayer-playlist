@@ -92,6 +92,10 @@
     .panel a { color: #b6f896; }
     .token-row { display: flex; gap: 9px; }
     .token-input { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 11px; padding: 0 12px; color: #fff; background: #11151e; }
+    .token-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 11px; }
+    .remember-token { display: flex; align-items: flex-start; gap: 9px; color: #c4ccda; font-size: 12px; line-height: 1.5; }
+    .remember-token input { margin-top: 2px; accent-color: var(--accent); }
+    .forget-token { min-height: 34px; padding: 0 11px; font-size: 12px; }
     .form-panel { display: none; margin: 18px 0; padding: 18px; border: 1px solid #44523f; border-radius: 15px; background: #1b241c; }
     .form-panel.open { display: block; }
     .form-panel h2 { margin: 0 0 16px; font-size: 17px; }
@@ -124,6 +128,7 @@
       .field.full { grid-column: auto; }
       .token-row { flex-direction: column; }
       .token-row button { width: 100%; }
+      .token-options { align-items: flex-start; flex-direction: column; }
     }
   </style>
 </head>
@@ -197,13 +202,17 @@
 
     <section class="panel" aria-labelledby="save-title">
       <h2 id="save-title">Değişiklikleri GitHub'a kaydet</h2>
-      <p>Fine-grained bir GitHub token'ı yalnızca bu depoda <strong>Contents: Read and write</strong> izniyle oluşturup gir. Token bu sayfada kalır; tarayıcı depolamasına yazılmaz ve yalnızca GitHub API'ye gönderilir. Kaydetmek için yetki gerekir.</p>
+      <p>Fine-grained bir GitHub token'ı yalnızca bu depoda <strong>Contents: Read and write</strong> izniyle oluşturup gir. Token, GitHub'a yalnızca playlist kaydederken gönderilir.</p>
       <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub token ayarlarını aç ↗</a> · Depo erişimini yalnızca <code>anohackednim/ottplayer-playlist</code> ile sınırla.</p>
       <div class="token-row">
         <input class="token-input" id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="Fine-grained GitHub token">
         <button class="primary" id="save-button" type="button">GitHub'a kaydet</button>
         <button id="download-button" type="button">M3U indir</button>
         <button id="reload-button" type="button" title="GitHub'daki son sürümü yükle">Yenile</button>
+      </div>
+      <div class="token-options">
+        <label class="remember-token"><input id="remember-token" type="checkbox"><span>Bu cihazda token'ı hatırla. Token bu tarayıcıda saklanır; yalnızca güvendiğin kişisel cihazda seç.</span></label>
+        <button class="forget-token" id="forget-token" type="button" hidden>Hatırlanan token'ı sil</button>
       </div>
     </section>
     <p class="fineprint">Herkese açık playlist'e özel yayın URL'si, kullanıcı adı, parola veya token ekleme. M3U dosyası standart yayın girdilerini ve HLS bağlantılarını listeler; tüm codec ve yayın protokollerinin çalışması OttPlayer uygulamasına, cihaza ve yayın sağlayıcısına bağlıdır.</p>
@@ -215,6 +224,7 @@
     const repo = "ottplayer-playlist";
     const branch = "main";
     const filePath = "playlist.m3u";
+    const tokenStorageKey = `ottplayer-playlist-token-${owner}-${repo}`;
     const contentsApi = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${branch}`;
     const allowedProtocols = new Set(["http:", "https:", "rtmp:", "rtmps:", "rtsp:", "udp:", "rtp:", "mms:"]);
     const state = { entries: [], sha: null, dirty: false, trailing: [], editingIndex: null };
@@ -227,12 +237,19 @@
       search: document.querySelector("#search"),
       file: document.querySelector("#file-input"),
       token: document.querySelector("#token"),
+      rememberToken: document.querySelector("#remember-token"),
+      forgetToken: document.querySelector("#forget-token"),
       save: document.querySelector("#save-button")
     };
 
     function setStatus(message, kind = "") {
       elements.status.className = `status${kind ? ` ${kind}` : ""}`;
       elements.status.textContent = message;
+    }
+
+    function clearRememberedToken() {
+      localStorage.removeItem(tokenStorageKey);
+      elements.forgetToken.hidden = true;
     }
 
     function markChanged(message = "Kaydedilmemiş değişiklikler var. Değişiklikleri GitHub'a kaydet veya M3U olarak indir.") {
@@ -586,7 +603,22 @@
         if (!response.ok) throw new Error(result.message || `GitHub kaydı başarısız (HTTP ${response.status}).`);
         state.sha = result.content.sha;
         state.dirty = false;
-        setStatus("Playlist GitHub'a kaydedildi. OttPlayer'da listeyi yenile; güncelleme birkaç dakika sürebilir.", "success");
+        let storageError = null;
+        try {
+          if (elements.rememberToken.checked) {
+            localStorage.setItem(tokenStorageKey, token);
+            elements.forgetToken.hidden = false;
+          } else {
+            clearRememberedToken();
+          }
+        } catch (error) {
+          storageError = error;
+        }
+        if (storageError) {
+          setStatus(`Playlist GitHub'a kaydedildi; ancak token bu tarayıcıda hatırlanamadı: ${storageError.message}`, "error");
+        } else {
+          setStatus("Playlist GitHub'a kaydedildi. OttPlayer'da listeyi yenile; güncelleme birkaç dakika sürebilir.", "success");
+        }
       } catch (error) {
         setStatus(`Kaydedilemedi: ${error.message}`, "error");
       } finally {
@@ -612,6 +644,24 @@
     elements.save.addEventListener("click", saveToGitHub);
     document.querySelector("#download-button").addEventListener("click", downloadPlaylist);
     document.querySelector("#reload-button").addEventListener("click", () => loadPlaylist());
+    elements.rememberToken.addEventListener("change", () => {
+      if (elements.rememberToken.checked) return;
+      try {
+        clearRememberedToken();
+      } catch (error) {
+        setStatus(`Hatırlanan token silinemedi: ${error.message}`, "error");
+      }
+    });
+    elements.forgetToken.addEventListener("click", () => {
+      try {
+        clearRememberedToken();
+        elements.token.value = "";
+        elements.rememberToken.checked = false;
+        setStatus("Hatırlanan token bu tarayıcıdan silindi.", "success");
+      } catch (error) {
+        setStatus(`Hatırlanan token silinemedi: ${error.message}`, "error");
+      }
+    });
     elements.form.addEventListener("submit", event => {
       event.preventDefault();
       try {
@@ -669,6 +719,16 @@
       event.returnValue = "";
     });
 
+    try {
+      const rememberedToken = localStorage.getItem(tokenStorageKey);
+      if (rememberedToken) {
+        elements.token.value = rememberedToken;
+        elements.rememberToken.checked = true;
+        elements.forgetToken.hidden = false;
+      }
+    } catch (error) {
+      setStatus(`Tarayıcıda hatırlanan token okunamadı: ${error.message}`, "error");
+    }
     state.preamble = [];
     loadPlaylist(true);
   </script>
