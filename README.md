@@ -1,14 +1,14 @@
 # OttPlayer playlist
 
-Bu depo GitHub Pages üzerinden `playlist.m3u` dosyasını yayınlar; ayrı bir sunucu gerekmez.
+Ayrı sunucu veya GitHub Pages gerekmez. OttPlayer'a aşağıdaki herkese açık M3U adresini ekleyin:
 
-## Kullanım
+`https://raw.githubusercontent.com/anohackednim/ottplayer-playlist/main/playlist.m3u`
 
-1. `playlist.m3u` adresini OttPlayer'a playlist olarak ekleyin.
-2. Telefondan GitHub'da `playlist.m3u` dosyasını açın, kalem simgesiyle düzenleyip commit edin.
-3. OttPlayer'da playlist'i yenileyin. GitHub Pages güncellemesi kısa bir süre alabilir.
+## Telefondan düzenleme
 
-Playlist'e henüz yayın eklenmedi. Bir kayıt şu yapıda olmalıdır:
+GitHub uygulamasında veya tarayıcıda depoyu açın, `playlist.m3u` dosyasına girip kalem simgesiyle düzenleyin ve değişikliği kaydedin (commit). Ardından OttPlayer'da playlist'i yenileyin. GitHub önbelleği nedeniyle güncellemenin görünmesi birkaç dakika sürebilir.
+
+Playlist'e henüz yayın eklenmedi; şu anda yalnızca geçerli boş M3U başlığı bulunuyor. Yayın eklemek için dosyaya şu iki satırı, kanal başına birer kez, girin:
 
 ```m3u
 #EXTINF:-1 tvg-name="Kanal Adı" group-title="Canlı",Kanal Adı
