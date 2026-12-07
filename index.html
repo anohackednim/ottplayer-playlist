@@ -212,10 +212,10 @@
 
     <section class="panel" aria-labelledby="tmdb-title">
       <h2 id="tmdb-title">Film / Dizi Bul</h2>
-      <p>TMDB'de başlık ve poster ara. Seçtiğin başlık forma aktarılır; oynatmaya yetkili olduğun doğrudan medya URL'sini sen girmelisin. API anahtarı sadece bu sayfa açıkken bellekte tutulur. Bu ürün TMDB API'sini kullanır; TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</p>
+      <p>TMDB'de başlık ve poster ara. Seçtiğin başlık forma aktarılır; oynatmaya yetkili olduğun doğrudan medya URL'sini sen girmelisin. Başarılı aramadan sonra API anahtarı yalnızca bu tarayıcıda hatırlanır; ortak cihazlarda kullanma. Bu ürün TMDB API'sini kullanır; TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</p>
       <form class="tmdb-search-controls" id="tmdb-search-form">
         <label class="field" for="tmdb-api-key">
-          <span>TMDB API anahtarı (bu oturum için)</span>
+          <span>TMDB API anahtarı</span>
           <input id="tmdb-api-key" type="password" autocomplete="off" spellcheck="false" required>
         </label>
         <label class="field" for="tmdb-query">
@@ -224,6 +224,10 @@
         </label>
         <button class="primary" id="tmdb-search-button" type="submit">TMDB'de ara</button>
       </form>
+      <div class="token-options">
+        <span class="remember-token">Anahtar bu cihazda yerel olarak saklanır; herkese açık kaynak koda eklenmez.</span>
+        <button class="forget-token" id="forget-tmdb-key" type="button" hidden>Hatırlanan TMDB anahtarını sil</button>
+      </div>
       <div class="tmdb-results" id="tmdb-results" aria-live="polite"></div>
     </section>
 
@@ -257,6 +261,7 @@
     const branch = "main";
     const filePath = "playlist.m3u";
     const tokenStorageKey = `ottplayer-playlist-token-${owner}-${repo}`;
+    const tmdbApiKeyStorageKey = `ottplayer-playlist-tmdb-key-${owner}-${repo}`;
     const contentsApi = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${branch}`;
     const allowedProtocols = new Set(["http:", "https:", "rtmp:", "rtmps:", "rtsp:", "udp:", "rtp:", "mms:"]);
     const state = { entries: [], sha: null, dirty: false, trailing: [], editingIndex: null };
@@ -272,6 +277,7 @@
       tmdbQuery: document.querySelector("#tmdb-query"),
       tmdbSearchForm: document.querySelector("#tmdb-search-form"),
       tmdbSearchButton: document.querySelector("#tmdb-search-button"),
+      forgetTmdbKey: document.querySelector("#forget-tmdb-key"),
       tmdbResults: document.querySelector("#tmdb-results"),
       token: document.querySelector("#token"),
       toggleToken: document.querySelector("#toggle-token"),
@@ -510,11 +516,22 @@
           throw new Error(`TMDB isteği başarısız (HTTP ${response.status}).`);
         }
         const data = await response.json();
+        let storageError = null;
+        try {
+          localStorage.setItem(tmdbApiKeyStorageKey, apiKey);
+          elements.forgetTmdbKey.hidden = false;
+        } catch (error) {
+          storageError = error;
+        }
         const results = Array.isArray(data.results)
           ? data.results.filter(result => (result.media_type === "movie" || result.media_type === "tv") && (result.title || result.name)).slice(0, 8)
           : [];
         renderTmdbResults(results);
-        setStatus(results.length ? `${results.length} sonuç bulundu. Bir başlık seçerek forma aktar.` : "TMDB'de eşleşen film veya dizi bulunamadı.", results.length ? "success" : "");
+        if (storageError) {
+          setStatus(`Arama tamamlandı ancak TMDB anahtarı hatırlanamadı: ${storageError.message}`, "error");
+        } else {
+          setStatus(results.length ? `${results.length} sonuç bulundu. Bir başlık seçerek forma aktar.` : "TMDB'de eşleşen film veya dizi bulunamadı.", results.length ? "success" : "");
+        }
       } catch (error) {
         setStatus(`TMDB araması başarısız: ${error.message}`, "error");
       } finally {
@@ -799,6 +816,16 @@
     elements.search.addEventListener("input", render);
     elements.save.addEventListener("click", saveToGitHub);
     elements.tmdbSearchForm.addEventListener("submit", searchTmdb);
+    elements.forgetTmdbKey.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(tmdbApiKeyStorageKey);
+        elements.tmdbApiKey.value = "";
+        elements.forgetTmdbKey.hidden = true;
+        setStatus("Hatırlanan TMDB anahtarı bu tarayıcıdan silindi.", "success");
+      } catch (error) {
+        setStatus(`TMDB anahtarı silinemedi: ${error.message}`, "error");
+      }
+    });
     elements.toggleToken.addEventListener("click", () => {
       const isVisible = elements.token.type === "text";
       elements.token.type = isVisible ? "password" : "text";
@@ -893,6 +920,15 @@
       }
     } catch (error) {
       setStatus(`Tarayıcıda hatırlanan token okunamadı: ${error.message}`, "error");
+    }
+    try {
+      const rememberedTmdbApiKey = localStorage.getItem(tmdbApiKeyStorageKey);
+      if (rememberedTmdbApiKey) {
+        elements.tmdbApiKey.value = rememberedTmdbApiKey;
+        elements.forgetTmdbKey.hidden = false;
+      }
+    } catch (error) {
+      setStatus(`Tarayıcıda hatırlanan TMDB anahtarı okunamadı: ${error.message}`, "error");
     }
     state.preamble = [];
     loadPlaylist(true);
