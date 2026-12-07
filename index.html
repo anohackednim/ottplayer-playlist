@@ -208,6 +208,7 @@
       <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub token ayarlarını aç ↗</a> · Depo erişimini yalnızca <code>anohackednim/ottplayer-playlist</code> ile sınırla.</p>
       <div class="token-row">
         <input class="token-input" id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="Fine-grained GitHub token">
+        <button id="toggle-token" type="button" aria-controls="token">Göster</button>
         <button class="primary" id="save-button" type="button">GitHub'a kaydet</button>
         <button id="download-button" type="button">M3U indir</button>
         <button id="reload-button" type="button" title="GitHub'daki son sürümü yükle">Yenile</button>
@@ -243,6 +244,7 @@
       search: document.querySelector("#search"),
       file: document.querySelector("#file-input"),
       token: document.querySelector("#token"),
+      toggleToken: document.querySelector("#toggle-token"),
       rememberToken: document.querySelector("#remember-token"),
       forgetToken: document.querySelector("#forget-token"),
       save: document.querySelector("#save-button")
@@ -687,6 +689,11 @@
     document.querySelector("#import-button").addEventListener("click", () => elements.file.click());
     elements.search.addEventListener("input", render);
     elements.save.addEventListener("click", saveToGitHub);
+    elements.toggleToken.addEventListener("click", () => {
+      const isVisible = elements.token.type === "text";
+      elements.token.type = isVisible ? "password" : "text";
+      elements.toggleToken.textContent = isVisible ? "Göster" : "Gizle";
+    });
     document.querySelector("#manual-save-button").addEventListener("click", openManualSave);
     document.querySelector("#download-button").addEventListener("click", downloadPlaylist);
     document.querySelector("#reload-button").addEventListener("click", () => loadPlaylist());
