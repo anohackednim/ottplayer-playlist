@@ -96,6 +96,13 @@
     .remember-token { display: flex; align-items: flex-start; gap: 9px; color: #c4ccda; font-size: 12px; line-height: 1.5; }
     .remember-token input { margin-top: 2px; accent-color: var(--accent); }
     .forget-token { min-height: 34px; padding: 0 11px; font-size: 12px; }
+    .tmdb-search-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: end; gap: 10px; }
+    .tmdb-results { display: grid; gap: 9px; margin-top: 13px; }
+    .tmdb-result { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #141923; }
+    .tmdb-result img { flex: 0 0 54px; width: 54px; height: 81px; border-radius: 7px; object-fit: cover; background: #252d3b; }
+    .tmdb-result-info { flex: 1; min-width: 0; }
+    .tmdb-result-title { font-size: 13px; font-weight: 700; }
+    .tmdb-result-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
     .manual-save { margin-top: 12px; }
     .manual-save p { margin-bottom: 10px; }
     .form-panel { display: none; margin: 18px 0; padding: 18px; border: 1px solid #44523f; border-radius: 15px; background: #1b241c; }
@@ -128,6 +135,7 @@
       .item-actions button { min-height: 35px; width: 38px; }
       .fields { grid-template-columns: 1fr; }
       .field.full { grid-column: auto; }
+      .tmdb-search-controls { grid-template-columns: 1fr; }
       .token-row { flex-direction: column; }
       .token-row button { width: 100%; }
       .token-options { align-items: flex-start; flex-direction: column; }
@@ -202,6 +210,23 @@
     </div>
     <section class="list" id="playlist" aria-label="Yayın listesi"></section>
 
+    <section class="panel" aria-labelledby="tmdb-title">
+      <h2 id="tmdb-title">Film / Dizi Bul</h2>
+      <p>TMDB'de başlık ve poster ara. Seçtiğin başlık forma aktarılır; oynatmaya yetkili olduğun doğrudan medya URL'sini sen girmelisin. API anahtarı sadece bu sayfa açıkken bellekte tutulur. Bu ürün TMDB API'sini kullanır; TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.</p>
+      <form class="tmdb-search-controls" id="tmdb-search-form">
+        <label class="field" for="tmdb-api-key">
+          <span>TMDB API anahtarı (bu oturum için)</span>
+          <input id="tmdb-api-key" type="password" autocomplete="off" spellcheck="false" required>
+        </label>
+        <label class="field" for="tmdb-query">
+          <span>Film veya dizi adı</span>
+          <input id="tmdb-query" type="search" maxlength="160" required placeholder="Örn. film veya dizi adı">
+        </label>
+        <button class="primary" id="tmdb-search-button" type="submit">TMDB'de ara</button>
+      </form>
+      <div class="tmdb-results" id="tmdb-results" aria-live="polite"></div>
+    </section>
+
     <section class="panel" aria-labelledby="save-title">
       <h2 id="save-title">Değişiklikleri GitHub'a kaydet</h2>
       <p>Otomatik kayıt için token'da <strong>Repository access → Only select repositories → ottplayer-playlist</strong> ve <strong>Repository permissions → Contents → Read and write</strong> seçili olmalı. “Public repositories” seçeneği yalnızca okumaya izin verir.</p>
@@ -243,6 +268,11 @@
       formTitle: document.querySelector("#form-title"),
       search: document.querySelector("#search"),
       file: document.querySelector("#file-input"),
+      tmdbApiKey: document.querySelector("#tmdb-api-key"),
+      tmdbQuery: document.querySelector("#tmdb-query"),
+      tmdbSearchForm: document.querySelector("#tmdb-search-form"),
+      tmdbSearchButton: document.querySelector("#tmdb-search-button"),
+      tmdbResults: document.querySelector("#tmdb-results"),
       token: document.querySelector("#token"),
       toggleToken: document.querySelector("#toggle-token"),
       rememberToken: document.querySelector("#remember-token"),
@@ -410,6 +440,85 @@
         return new URL(url).pathname.toLowerCase().endsWith(".m3u8");
       } catch {
         return /\.m3u8(?:$|[?#])/i.test(url);
+      }
+    }
+
+    function renderTmdbResults(results) {
+      elements.tmdbResults.replaceChildren();
+      for (const result of results) {
+        const title = result.media_type === "movie" ? result.title : result.name;
+        const date = result.release_date || result.first_air_date || "";
+        const year = date.slice(0, 4);
+        const poster = result.poster_path ? `https://image.tmdb.org/t/p/w185${result.poster_path}` : "";
+        const card = document.createElement("article");
+        card.className = "tmdb-result";
+        if (poster) {
+          const image = document.createElement("img");
+          image.src = poster;
+          image.alt = "";
+          image.loading = "lazy";
+          image.referrerPolicy = "no-referrer";
+          card.append(image);
+        }
+        const info = document.createElement("div");
+        info.className = "tmdb-result-info";
+        const heading = document.createElement("div");
+        heading.className = "tmdb-result-title";
+        heading.textContent = title;
+        const meta = document.createElement("div");
+        meta.className = "tmdb-result-meta";
+        meta.textContent = `${result.media_type === "movie" ? "Film" : "Dizi"}${year ? ` · ${year}` : ""}`;
+        info.append(heading, meta);
+        const select = document.createElement("button");
+        select.type = "button";
+        select.textContent = "Listeye ekle";
+        select.addEventListener("click", () => {
+          openForm();
+          elements.form.elements.title.value = year ? `${title} (${year})` : title;
+          elements.form.elements.group.value = result.media_type === "movie" ? "Film" : "Dizi";
+          elements.form.elements.logo.value = poster;
+          elements.form.elements.url.focus();
+          setStatus("Başlık ve poster forma aktarıldı. Yayın eklemek için oynatmaya yetkili olduğun doğrudan medya URL'sini gir.");
+        });
+        card.append(info, select);
+        elements.tmdbResults.append(card);
+      }
+    }
+
+    async function searchTmdb(event) {
+      event.preventDefault();
+      const apiKey = elements.tmdbApiKey.value.trim();
+      const query = elements.tmdbQuery.value.trim();
+      if (!apiKey || !query) return;
+      elements.tmdbSearchButton.disabled = true;
+      elements.tmdbResults.replaceChildren();
+      setStatus("TMDB'de aranıyor…");
+      try {
+        const parameters = new URLSearchParams({
+          api_key: apiKey,
+          query,
+          include_adult: "false",
+          language: "tr-TR"
+        });
+        const response = await fetch(`https://api.themoviedb.org/3/search/multi?${parameters}`, {
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        });
+        if (!response.ok) {
+          if (response.status === 401) throw new Error("TMDB API anahtarı geçersiz veya yetkisiz.");
+          if (response.status === 429) throw new Error("TMDB istek sınırına ulaşıldı. Biraz sonra tekrar dene.");
+          throw new Error(`TMDB isteği başarısız (HTTP ${response.status}).`);
+        }
+        const data = await response.json();
+        const results = Array.isArray(data.results)
+          ? data.results.filter(result => (result.media_type === "movie" || result.media_type === "tv") && (result.title || result.name)).slice(0, 8)
+          : [];
+        renderTmdbResults(results);
+        setStatus(results.length ? `${results.length} sonuç bulundu. Bir başlık seçerek forma aktar.` : "TMDB'de eşleşen film veya dizi bulunamadı.", results.length ? "success" : "");
+      } catch (error) {
+        setStatus(`TMDB araması başarısız: ${error.message}`, "error");
+      } finally {
+        elements.tmdbSearchButton.disabled = false;
       }
     }
 
@@ -689,6 +798,7 @@
     document.querySelector("#import-button").addEventListener("click", () => elements.file.click());
     elements.search.addEventListener("input", render);
     elements.save.addEventListener("click", saveToGitHub);
+    elements.tmdbSearchForm.addEventListener("submit", searchTmdb);
     elements.toggleToken.addEventListener("click", () => {
       const isVisible = elements.token.type === "text";
       elements.token.type = isVisible ? "password" : "text";
